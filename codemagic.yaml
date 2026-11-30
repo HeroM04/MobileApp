@@ -29,7 +29,14 @@ workflows:
       groups:
         - appstore
       flutter: 3.38.5
-      xcode: latest
+      # GHIM Xcode 26.5 (SDK iOS 26.5), KHÔNG để "latest".
+      # 30/11/2026 Codemagic đổi "latest" sang Xcode 27.2: bản 174 build bằng
+      # SDK iOS 27 văng ngay khi mở trên mọi iPhone chạy iOS 27
+      # (_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption) — từ
+      # iOS 27, app build bằng SDK 27 bắt buộc dùng vòng đời UIScene mà app
+      # này chưa chuyển. Chỉ nâng lên 27.x sau khi đã chuyển sang UIScene và
+      # thử trên máy iOS 27. Apple bắt buộc SDK iOS 27 từ 04/2027.
+      xcode: 26.5
       cocoapods: default
       vars:
         BUNDLE_ID: "vn.trilongland.kpi"
@@ -175,7 +182,14 @@ workflows:
 
     environment:
       flutter: 3.38.5
-      xcode: latest
+      # GHIM Xcode 26.5 (SDK iOS 26.5), KHÔNG để "latest".
+      # 30/11/2026 Codemagic đổi "latest" sang Xcode 27.2: bản 174 build bằng
+      # SDK iOS 27 văng ngay khi mở trên mọi iPhone chạy iOS 27
+      # (_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption) — từ
+      # iOS 27, app build bằng SDK 27 bắt buộc dùng vòng đời UIScene mà app
+      # này chưa chuyển. Chỉ nâng lên 27.x sau khi đã chuyển sang UIScene và
+      # thử trên máy iOS 27. Apple bắt buộc SDK iOS 27 từ 04/2027.
+      xcode: 26.5
       cocoapods: default
       vars:
         FLUTTER_PROJECT_DIR: "kpi_mobile"
