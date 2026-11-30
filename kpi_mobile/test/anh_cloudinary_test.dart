@@ -1,0 +1,34 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kpi_mobile/core/utils/anh_cloudinary.dart';
+
+/// 30/11/2026: app tải ảnh gốc PNG 3–8 MB chỉ để vẽ ô 44×44 → Cloudinary đã dùng
+/// 81% băng thông của gói Free. Danh sách phải xin bản thu nhỏ.
+void main() {
+  const goc = 'https://res.cloudinary.com/dckyblfat/image/upload/v1789983098/kpi-system/78f0c9e1.png';
+
+  test('ảnh Cloudinary → chèn biến đổi ngay sau /image/upload/', () {
+    expect(anhThuNho(goc),
+        'https://res.cloudinary.com/dckyblfat/image/upload/c_fill,w_200,h_200,q_auto,f_jpg/v1789983098/kpi-system/78f0c9e1.png');
+    expect(anhXemLon(goc),
+        'https://res.cloudinary.com/dckyblfat/image/upload/c_limit,w_1280,q_auto,f_jpg/v1789983098/kpi-system/78f0c9e1.png');
+  });
+
+  test('link không có số phiên bản vẫn chèn đúng chỗ', () {
+    expect(anhThuNho('https://res.cloudinary.com/x/image/upload/kpi-system/a.jpg'),
+        'https://res.cloudinary.com/x/image/upload/c_fill,w_200,h_200,q_auto,f_jpg/kpi-system/a.jpg');
+  });
+
+  test('đã có biến đổi thì không chèn lần nữa', () {
+    final mot = anhThuNho(goc);
+    expect(anhThuNho(mot), mot);
+    expect(anhXemLon(mot), mot);
+  });
+
+  test('không phải ảnh Cloudinary (S3, YouTube, rỗng) → giữ nguyên', () {
+    const s3 = 'https://kpi-bucket.s3.ap-southeast-1.amazonaws.com/gop-y/a.png?X-Amz-Signature=abc';
+    const yt = 'https://img.youtube.com/vi/abc/hqdefault.jpg';
+    expect(anhThuNho(s3), s3);
+    expect(anhXemLon(yt), yt);
+    expect(anhThuNho(''), '');
+  });
+}

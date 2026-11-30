@@ -9,6 +9,7 @@ import '../../../shared/widgets/history_date_list_view.dart';
 import '../../../data/services/lich_su_thang.dart';
 import '../../../core/widgets/thong_bao.dart';
 import '../../../core/utils/quyen_anh.dart';
+import '../../../core/utils/anh_cloudinary.dart';
 import '../../../core/utils/dong_bo.dart';
 
 class PhanHoiView extends StatefulWidget {
@@ -187,7 +188,7 @@ class _PhanHoiViewState extends State<PhanHoiView> {
             InteractiveViewer(
               maxScale: 5,
               child: Image.network(
-                url,
+                anhXemLon(url),
                 fit: BoxFit.contain,
                 loadingBuilder: (c, child, p) => p == null
                     ? child
@@ -538,7 +539,7 @@ class _PhanHoiViewState extends State<PhanHoiView> {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(8),
                             child: Image.network(
-                              url, width: 64, height: 64, fit: BoxFit.cover,
+                              anhThuNho(url), width: 64, height: 64, fit: BoxFit.cover,
                               errorBuilder: (c, e, s) => Container(
                                 width: 64, height: 64, color: const Color(0xFFF1F5F9),
                                 child: const Icon(Icons.broken_image_outlined, color: Colors.grey),

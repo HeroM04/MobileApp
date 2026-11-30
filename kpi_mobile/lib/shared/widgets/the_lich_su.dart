@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/anh_cloudinary.dart';
 import 'history_date_list_view.dart';
 
 const _navy = Color(0xFF0F2C59);
@@ -263,7 +264,8 @@ class TheLichSu extends StatelessWidget {
       leading: coAnh
           ? ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.network(anh!, width: 44, height: 44, fit: BoxFit.cover,
+              // Ô 44×44 chỉ cần ảnh thu nhỏ — trước đây tải nguyên ảnh gốc 3–8 MB
+              child: Image.network(anhThuNho(anh!), width: 44, height: 44, fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Icon(bieuTuong, color: _navy)),
             )
           : CircleAvatar(
@@ -379,7 +381,7 @@ void xemChiTietLichSu({
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(anh, fit: BoxFit.cover,
+              child: Image.network(anhXemLon(anh), fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const Text('Không tải được ảnh.',
                       style: TextStyle(fontSize: 12, color: Colors.grey))),
             ),
