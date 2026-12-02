@@ -76,7 +76,7 @@ class _ThucChienViewState extends State<ThucChienView> {
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_rounded, color: Color(0xFFD4AF37)),
-              title: const Text("Chọn từ Thư viện ảnh (Khuyên dùng cho test)", style: TextStyle(color: Colors.white)),
+              title: const Text("Chọn từ Thư viện ảnh (ảnh Timemark)", style: TextStyle(color: Colors.white)),
               onTap: () {
                 Get.back();
                 _executePick(ImageSource.gallery);
@@ -93,6 +93,13 @@ class _ThucChienViewState extends State<ThucChienView> {
     try {
       final XFile? image = await _picker.pickImage(source: source, imageQuality: 85);
       if (image != null) {
+        // Ảnh lấy từ thư viện là ảnh đã chụp bằng Timemark (có sẵn giờ, địa
+        // điểm) — giữ nguyên, không đóng dấu chồng lên. Chỉ ảnh chụp thẳng
+        // trong app mới cần đóng dấu.
+        if (source == ImageSource.gallery) {
+          setState(() => _selectedImage = File(image.path));
+          return;
+        }
 
         // Lấy GPS & địa chỉ TRƯỚC khi vẽ watermark
         await controller.getCurrentLocationAndAddress();

@@ -22,8 +22,9 @@ class _DaoTao1On1ViewState extends State<DaoTao1On1View> {
   bool _isSubmitting = false;
   bool _dangDongDau = false;
 
-  /// Chụp hoặc chọn ảnh rồi đóng dấu giờ, ngày, địa điểm lên ảnh — giống ảnh
-  /// Thực chiến. Đang dùng ứng dụng giả vị trí thì không nhận ảnh, như chấm công.
+  /// Chụp ảnh thì đóng dấu giờ, ngày, địa điểm lên ảnh — giống ảnh Thực chiến;
+  /// đang dùng ứng dụng giả vị trí thì không nhận ảnh, như chấm công. Chọn từ
+  /// thư viện (ảnh Timemark) thì giữ nguyên ảnh.
   Future<void> _pickImage(ImageSource source) async {
     // Trước đây không bắt lỗi ở đây: bị từ chối quyền là bấm vào không thấy gì
     final XFile? pickedFile;
@@ -39,6 +40,12 @@ class _DaoTao1On1ViewState extends State<DaoTao1On1View> {
       return;
     }
     if (pickedFile == null) return;
+
+    // Ảnh từ thư viện đã chụp bằng Timemark — giữ nguyên, không đóng dấu chồng
+    if (source == ImageSource.gallery) {
+      if (mounted) setState(() => _image = File(pickedFile!.path));
+      return;
+    }
 
     setState(() => _dangDongDau = true);
     try {
