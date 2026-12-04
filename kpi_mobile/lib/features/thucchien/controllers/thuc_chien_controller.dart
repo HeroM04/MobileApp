@@ -23,6 +23,10 @@ class ThucChienController extends GetxController {
   /// Đã bấm Gửi, đang lấy vị trí — khóa nút để không gửi lặp.
   var dangChuanBiGui = false.obs;
   var offlineDrafts = <Map<String, String>>[].obs;
+  /// Số báo cáo đang tải ảnh + gửi ngầm. Mạng yếu việc này mất cả phút; trước
+  /// đây chỉ có thông báo "Đang ghi nhận" 2 giây rồi im lặng, nhân viên tưởng
+  /// báo cáo đã mất. Màn hình dựa vào số này để hiện dải "Đang gửi…".
+  var soDangGuiNgam = 0.obs;
   var hasConnection = true.obs;
   var currentAddress = ''.obs;
   var currentLat = 0.0;
@@ -247,6 +251,7 @@ class ThucChienController extends GetxController {
     // nên lượt ping đó gần như luôn quá hạn, và báo cáo bị đẩy vào nháp kèm
     // thông báo mất mạng dù máy vẫn đầy sóng. Nay gửi thẳng, hỏng thật thì mới
     // rơi vào nhánh xử lý lỗi bên dưới.
+    soDangGuiNgam.value++;
     try {
       // Upload ảnh
       final uploadService = UploadService();
@@ -307,6 +312,8 @@ class ThucChienController extends GetxController {
         colorText: Colors.white,
         duration: const Duration(seconds: 4),
       );
+    } finally {
+      if (soDangGuiNgam.value > 0) soDangGuiNgam.value--;
     }
   }
 

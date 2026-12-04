@@ -514,6 +514,35 @@ class _ThucChienViewState extends State<ThucChienView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Obx(() {
+            final n = controller.soDangGuiNgam.value;
+            if (n == 0) return const SizedBox.shrink();
+            return Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF0F7),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFB9C8DB)),
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF14365C)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Đang gửi $n báo cáo… Mạng yếu có thể mất 1–2 phút, '
+                      'đừng tắt app. Gửi xong sẽ có thông báo.',
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF14365C)),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          Obx(() {
             if (controller.offlineDrafts.isNotEmpty) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 20),
