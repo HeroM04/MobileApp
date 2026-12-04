@@ -43,6 +43,56 @@ class CheckinController extends GetxController {
     return 1;
   }
 
+  @override
+  void onInit() {
+    super.onInit();
+    _chonLoaiTheoHomNay();
+  }
+
+  String get _homNay {
+    final d = DateTime.now();
+    return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  /// Lượt chấm hôm nay chưa bị từ chối, xếp sớm → muộn. Mất mạng thì rỗng.
+  Future<List<Map<String, dynamic>>> _luotHomNay() async {
+    final ds = (await fetchHistory(_homNay)).where((l) => l['status'] != 'REJECTED').toList();
+    ds.sort((a, b) => '${a['checkinTime']}'.compareTo('${b['checkinTime']}'));
+    return ds;
+  }
+
+  /// Mở màn chấm công: lượt cuối hôm nay là vào thì chọn sẵn Check-out.
+  Future<void> _chonLoaiTheoHomNay() async {
+    final ds = await _luotHomNay();
+    if (ds.isNotEmpty && (ds.last['actionType'] ?? 'CHECK_IN') != 'CHECK_OUT') {
+      selectedActionType.value = 'CHECK_OUT';
+    }
+  }
+
+  /// Hôm nay đã check-in mà bấm Check-in nữa — hay gặp lúc về bấm nhầm nút.
+  /// Hỏi lại: chuyển sang Check-out / vẫn check-in / thôi. Trả false là dừng.
+  Future<bool> _xacNhanCheckInLai() async {
+    if (selectedActionType.value != 'CHECK_IN') return true;
+    final vao = (await _luotHomNay()).where((l) => (l['actionType'] ?? 'CHECK_IN') != 'CHECK_OUT').toList();
+    if (vao.isEmpty) return true;
+    final t = DateTime.tryParse('${vao.first['checkinTime']}')?.toLocal();
+    final gio = t == null ? '' : ' lúc ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    final chon = await Get.dialog<String>(AlertDialog(
+      title: const Text('Hôm nay bạn đã check-in'),
+      content: Text('Bạn đã check-in$gio. Nếu đang về, hãy chọn Check-out.'),
+      actions: [
+        TextButton(onPressed: () => Get.back(result: 'huy'), child: const Text('Hủy')),
+        TextButton(onPressed: () => Get.back(result: 'vao'), child: const Text('Vẫn check-in')),
+        ElevatedButton(onPressed: () => Get.back(result: 'ra'), child: const Text('Chuyển sang Check-out')),
+      ],
+    ));
+    if (chon == 'ra') {
+      selectedActionType.value = 'CHECK_OUT';
+      return true;
+    }
+    return chon == 'vao';
+  }
+
   Future<List<Map<String, dynamic>>> fetchHistory(String date) async {
     try {
       final response = await ApiClient.dio.get('/attendance/my-checkins', queryParameters: {'date': date});
@@ -70,6 +120,7 @@ class CheckinController extends GetxController {
           backgroundColor: Colors.orange.shade800, colorText: Colors.white, duration: const Duration(seconds: 6));
       return;
     }
+    if (!await _xacNhanCheckInLai()) return;
     try {
       final XFile? photo = await _picker.pickImage(
         source: ImageSource.camera,
@@ -522,6 +573,8 @@ class CheckinController extends GetxController {
       switch (kq.trangThai) {
         case TrangThaiGui.daNhan:
           _xongLuot();
+          // Vào xong thì lần mở sau chọn sẵn Check-out
+          if (luot.actionType == 'CHECK_IN') selectedActionType.value = 'CHECK_OUT';
           if (Get.isRegistered<KpiController>()) {
             Get.find<KpiController>().fetchKpiData();
           }
