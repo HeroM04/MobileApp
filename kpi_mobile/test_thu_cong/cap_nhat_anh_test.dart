@@ -61,4 +61,35 @@ void main() {
       await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/${e.key}.png'));
     });
   }
+
+  // Máy chủ đã chặn bản cũ (426) — lời nhắn đúng như PhienBanAppFilter gửi
+  final biChan = {
+    'cap_nhat_4_bi_chan_android': (const ThongTinBatBuoc(
+        'Ứng dụng trên máy bạn đã cũ nên tạm dừng. Bấm Cập nhật để tải bản mới, '
+        'cài xong mở lại app là dùng bình thường, vẫn giữ nguyên đăng nhập.',
+        'https://github.com/HeroM04/kpi-trilong-app/releases/latest'), false),
+    'cap_nhat_5_bi_chan_iphone': (const ThongTinBatBuoc(
+        'Ứng dụng trên máy bạn đã cũ nên tạm dừng. Mở app TestFlight, chọn Trí Long Land, '
+        'bấm Cập nhật, xong mở lại app là dùng bình thường.',
+        'itms-beta://'), true),
+  };
+  for (final e in biChan.entries) {
+    testWidgets(e.key, (tester) async {
+      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(GetMaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: kieuChuApp(),
+        builder: (context, child) => gioiHanCoChu(context, child!),
+        home: const Scaffold(body: Center(child: Text('Màn hình chính', style: TextStyle(color: Colors.grey)))),
+      ));
+      // ignore: invalid_use_of_visible_for_testing_member
+      Get.dialog(hopBatBuocXemThu(e.value.$1, laIos: e.value.$2), barrierDismissible: false);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/${e.key}.png'));
+    });
+  }
 }

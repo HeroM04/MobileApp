@@ -55,7 +55,17 @@ void main() {
     expect(f.message, 'Mật khẩu không chính xác');
   });
 
-  test('413 → ảnh quá nặng, bảo chụp lại', () {
+  test('426 → app quá cũ: dùng lời máy chủ, giữ lại để cập nhật xong tự gửi', () {
+    final f = describeApiFailure(loiCo(426, data: {'message': 'Mở app TestFlight → bấm Cập nhật'}), action: 'chấm công');
+    expect(f.kind, ApiFailureKind.capNhat);
+    expect(f.title, 'Cần cập nhật ứng dụng');
+    expect(f.message, 'Mở app TestFlight → bấm Cập nhật');
+    expect(f.worthRetrying, isTrue);
+    expect(f.isUserFixable, isTrue);
+    expect(describeApiFailure(loiCo(426), action: 'chấm công').message, contains('chấm công'));
+  });
+
+    test('413 → ảnh quá nặng, bảo chụp lại', () {
     final f = describeApiFailure(loiCo(413));
     expect(f.kind, ApiFailureKind.user);
     expect(f.title, 'Ảnh quá nặng');

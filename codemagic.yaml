@@ -126,8 +126,14 @@ workflows:
           # Số build cộng thêm 100 để chắc chắn lớn hơn mọi bản đã tải lên trước
           # đây (App Store Connect từ chối bản có số build không tăng). Vẫn tăng
           # dần theo số lần build của Codemagic nên không bao giờ lặp lại.
+          #
+          # Truyền cả số build vào code (SO_BUILD) để app báo máy chủ mình là bản
+          # nào — máy chủ chặn bản quá cũ, bắt cập nhật (APP_BUILD_TOI_THIEU_IOS).
+          SO_BUILD=$(($PROJECT_BUILD_NUMBER + 100))
+          echo "So build iOS (TestFlight): $SO_BUILD"
           flutter build ipa --release \
-            --build-number=$(($PROJECT_BUILD_NUMBER + 100)) \
+            --build-number=$SO_BUILD \
+            --dart-define=SO_BUILD=$SO_BUILD \
             --export-options-plist=/Users/builder/export_options.plist
 
     artifacts:

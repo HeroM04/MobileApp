@@ -21,6 +21,9 @@ enum ApiFailureKind {
 
   /// Hết hạn đăng nhập.
   auth,
+
+  /// App quá cũ, máy chủ không nhận nữa (mã 426) — cập nhật app là gửi được.
+  capNhat,
 }
 
 /// Một lỗi đã được dịch sang lời người dùng đọc hiểu được.
@@ -32,10 +35,14 @@ class ApiFailure {
   const ApiFailure(this.kind, this.title, this.message);
 
   /// Lỗi do người dùng thì nhân viên tự sửa được, còn lại phải báo kỹ thuật.
-  bool get isUserFixable => kind == ApiFailureKind.user || kind == ApiFailureKind.device;
+  bool get isUserFixable =>
+      kind == ApiFailureKind.user || kind == ApiFailureKind.device || kind == ApiFailureKind.capNhat;
 
-  /// Có nên giữ lại để gửi lại sau không.
-  bool get worthRetrying => kind == ApiFailureKind.network || kind == ApiFailureKind.server;
+  /// Có nên giữ lại để gửi lại sau không. App cần cập nhật cũng giữ: cập nhật
+  /// giữ nguyên dữ liệu trên máy, nên lượt chấm công, báo cáo đang chờ được gửi
+  /// đi ngay khi mở bản mới — không phải chụp lại.
+  bool get worthRetrying =>
+      kind == ApiFailureKind.network || kind == ApiFailureKind.server || kind == ApiFailureKind.capNhat;
 }
 
 /// Dịch một lỗi bất kỳ thành thông báo nói rõ hỏng ở đâu.
@@ -89,6 +96,10 @@ ApiFailure describeApiFailure(Object e, {String action = 'gửi'}) {
     if (code == 401 || code == 403) {
       return ApiFailure(ApiFailureKind.auth, 'Phiên đăng nhập hết hạn',
           serverMsg ?? 'Vui lòng đăng xuất rồi đăng nhập lại.');
+    }
+    if (code == 426) {
+      return ApiFailure(ApiFailureKind.capNhat, 'Cần cập nhật ứng dụng',
+          serverMsg ?? 'Ứng dụng trên máy đã cũ. Cập nhật bản mới rồi $action lại.');
     }
     if (code == 413) {
       return ApiFailure(ApiFailureKind.user, 'Ảnh quá nặng',

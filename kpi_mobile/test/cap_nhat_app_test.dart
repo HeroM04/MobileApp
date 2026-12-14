@@ -65,4 +65,32 @@ void main() {
       expect(canHoiCapNhat(hienTai: 24, ban: banBatBuoc, bayGio: now, hoanBuild: 25, hoanDenLuc: now.add(CapNhatApp.hoanSau)), isTrue);
     });
   });
+
+  group('máy chủ chặn bản cũ (426)', () {
+    test('đọc lời nhắn và link máy chủ gửi', () {
+      final t = ThongTinBatBuoc.doc({'message': 'App đã cũ', 'linkCapNhat': 'itms-beta://'}, laIos: true);
+      expect(t.loiNhan, 'App đã cũ');
+      expect(t.link, 'itms-beta://');
+      final t2 = ThongTinBatBuoc.doc('{"message": "Cũ rồi", "linkCapNhat": "https://x/app"}', laIos: false);
+      expect(t2.loiNhan, 'Cũ rồi');
+      expect(t2.link, 'https://x/app');
+    });
+
+    test('thiếu thông tin → lời mặc định, link theo nền tảng', () {
+      final ios = ThongTinBatBuoc.doc(null, laIos: true);
+      expect(ios.loiNhan, ThongTinBatBuoc.loiNhanMacDinh);
+      expect(ios.link, 'itms-beta://');
+      final android = ThongTinBatBuoc.doc('không phải json', laIos: false);
+      expect(android.link, 'https://github.com/$khoPhatHanh/releases/latest');
+    });
+
+    test('bản tải về khi bị chặn luôn là bắt buộc (không có "Để sau")', () {
+      const b = BanMoi(soBuild: 30, ten: '1.3.0', linkApk: link, ghiChu: 'x');
+      final bb = b.batBuocCapNhat();
+      expect(bb.batBuoc, isTrue);
+      expect(bb.soBuild, 30);
+      expect(bb.linkApk, link);
+      expect(bb.ghiChu, 'x');
+    });
+  });
 }

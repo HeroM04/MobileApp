@@ -1,5 +1,8 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dio/dio.dart';
+import '../utils/cap_nhat_app.dart';
 import 'kho_token.dart';
 import 'package:get/get.dart' as getx;
 import '../../features/auth/controllers/auth_controller.dart';
@@ -16,6 +19,14 @@ class ApiClient {
   static Future<String?> _safeRead(String key) => KhoToken.doc(key);
 
   static final Dio dio = _buildDio();
+
+  /// Báo máy chủ đây là bản app nào, nền tảng gì. Máy chủ (PhienBanAppFilter)
+  /// trả mã 426 cho bản cũ hơn mức tối thiểu — xem [CapNhatApp.hienBatBuoc].
+  /// Bản build ở máy dev có số 0.
+  static final Map<String, String> dauPhienBan = {
+    'X-App-Build': '$soBuildHienTai',
+    'X-App-Platform': kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android'),
+  };
 
   /// Lượt làm mới token đang chạy (nếu có). Mọi yêu cầu bị 401 trong lúc đó
   /// cùng chờ lượt này, không tự mở lượt riêng.
@@ -49,6 +60,7 @@ class ApiClient {
         baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 20),
         receiveTimeout: const Duration(seconds: 90),
+        headers: dauPhienBan,
       ));
       final response = await refreshDio.post('/auth/refresh', data: {'refreshToken': refreshToken});
       if (response.statusCode == 200 && response.data['status'] == 'SUCCESS') {
@@ -94,7 +106,21 @@ class ApiClient {
       // thành mất mạng — nhất là khi còn phải tải kèm ảnh.
       receiveTimeout: const Duration(seconds: 90),
       sendTimeout: const Duration(seconds: 90),
+      headers: dauPhienBan,
     ));
+
+    // ── APP QUÁ CŨ ──────────────────────────────────────────────────────────
+    // Máy chủ trả 426 khi bản app này cũ hơn mức tối thiểu: hiện hộp chắn bắt
+    // cập nhật. Lỗi vẫn chuyển tiếp cho màn hình đang gọi — lượt chấm công,
+    // báo cáo được giữ lại trên máy để cập nhật xong tự gửi.
+    dioInstance.interceptors.add(
+      InterceptorsWrapper(
+        onError: (DioException e, handler) {
+          if (e.response?.statusCode == 426) CapNhatApp.hienBatBuoc(e.response?.data);
+          return handler.next(e);
+        },
+      ),
+    );
 
     // ── NETWORK LOGGER (chỉ chạy khi Debug Build) ───────────────────────────
     // In đầy đủ: URL, Method, Headers, Body, Status Code, Response, Error.

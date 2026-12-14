@@ -536,7 +536,7 @@ class AuthController extends GetxController {
       connectTimeout: const Duration(seconds: 8),
       receiveTimeout: const Duration(seconds: 8),
       sendTimeout: const Duration(seconds: 8),
-      headers: {'Authorization': 'Bearer $accessToken'},
+      headers: {'Authorization': 'Bearer $accessToken', ...ApiClient.dauPhienBan},
     ));
     await PushService().huyDangKy(dio: dio);
     if (refreshToken != null) {

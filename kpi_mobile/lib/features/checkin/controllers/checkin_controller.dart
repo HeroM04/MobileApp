@@ -13,6 +13,7 @@ import 'package:kpi_mobile/data/services/lich_su_thang.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../home/controllers/kpi_controller.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/widgets/thong_bao.dart';
 import '../../../core/utils/quyen_anh.dart';
 import '../../../core/utils/thu_nho_anh.dart';
@@ -593,8 +594,11 @@ class CheckinController extends GetxController {
           // Đã giữ lần bấm này trên máy — không bắt chụp lại
           _xongLuot();
           snack("Đã ghi nhận chấm công ${luot.moTa}",
-              "Chưa gửi được: ${kq.loi!.title.toLowerCase()}. App sẽ tự gửi lại khi có mạng — "
-                  "không cần chụp lại. Gửi được trong 30 phút vẫn tính đúng giờ bấm.",
+              kq.loi!.kind == ApiFailureKind.capNhat
+                  ? "Chưa gửi được vì app đã cũ. Lượt này được giữ trên máy — cập nhật app xong mở lại "
+                      "là tự gửi, không cần chụp lại."
+                  : "Chưa gửi được: ${kq.loi!.title.toLowerCase()}. App sẽ tự gửi lại khi có mạng — "
+                      "không cần chụp lại. Gửi được trong 30 phút vẫn tính đúng giờ bấm.",
               backgroundColor: Colors.orange.shade800, colorText: Colors.white,
               duration: const Duration(seconds: 10));
         case TrangThaiGui.biTuChoi:
