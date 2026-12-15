@@ -6,6 +6,14 @@
 /// lịch sử. Cloudinary thu nhỏ + đổi sang JPEG ngay trên link (chèn biến đổi sau
 /// `/image/upload/`), bản đã tạo được lưu sẵn ở CDN, lần sau không tốn thêm.
 ///
+/// 15/12/2026: mỗi bản Cloudinary tự thu nhỏ vẫn tốn 1 lượt biến đổi (~5.000
+/// lượt/tháng ≈ 5 credit). Ảnh tải lên từ nay máy chủ nén sẵn và tự làm kèm bản
+/// thu nhỏ 200×200: tên ảnh gốc có đuôi `_g`, bản thu nhỏ cùng tên đuôi `_t.jpg`.
+/// Những ảnh này lấy thẳng, không nhờ Cloudinary biến đổi nữa.
+///
+/// Phải khớp với Web Admin (src/utils/anhCloudinary.js) và máy chủ
+/// (CloudinaryService.DUOI_CO_THU_NHO).
+///
 /// Link không phải ảnh Cloudinary (S3, YouTube…) giữ nguyên.
 library;
 
@@ -16,9 +24,23 @@ const String bienDoiThuNho = 'c_fill,w_200,h_200,q_auto,f_jpg';
 /// giữ nguyên độ nét, chỉ đổi PNG nặng sang JPEG.
 const String bienDoiXemLon = 'c_limit,w_1280,q_auto,f_jpg';
 
-String anhThuNho(String url) => _chenBienDoi(url, bienDoiThuNho);
+/// Ảnh gốc đã có bản thu nhỏ do máy chủ tự làm: `…/image/upload/v123/<tên>_g.<đuôi>`.
+/// Link đã chèn biến đổi (`c_…/`, `w_…/`) thì không tính.
+final RegExp _coThuNhoRieng = RegExp(
+    r'^(https://res\.cloudinary\.com/[^/]+/image/upload/)(?![a-z]{1,3}_[^/]*/)(?:v\d+/)?([^?#]+)_g\.[A-Za-z0-9]+$');
 
-String anhXemLon(String url) => _chenBienDoi(url, bienDoiXemLon);
+String anhThuNho(String url) {
+  final m = _coThuNhoRieng.firstMatch(url);
+  // Không biết số phiên bản của bản thu nhỏ: Cloudinary nhận "v1" cho mọi ảnh
+  if (m != null) return '${m[1]}v1/${m[2]}_t.jpg';
+  return _chenBienDoi(url, bienDoiThuNho);
+}
+
+String anhXemLon(String url) {
+  // Ảnh gốc đã được máy chủ nén (JPEG ≤ 1920 px): xem thẳng, khỏi tốn lượt biến đổi
+  if (_coThuNhoRieng.hasMatch(url)) return url;
+  return _chenBienDoi(url, bienDoiXemLon);
+}
 
 String _chenBienDoi(String url, String bienDoi) {
   const moc = '/image/upload/';

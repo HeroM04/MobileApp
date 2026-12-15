@@ -24,6 +24,24 @@ void main() {
     expect(anhXemLon(mot), mot);
   });
 
+  // 15/12/2026: máy chủ tự làm bản thu nhỏ lúc tải lên — không tốn lượt biến đổi
+  test('ảnh có bản thu nhỏ tự làm (đuôi _g) → lấy bản _t.jpg, xem lớn bằng ảnh gốc', () {
+    const moi = 'https://res.cloudinary.com/dckyblfat/image/upload/v1797320000/kpi-system/0f1e2d3c-aaaa-3bbb-8ccc-123456789abc_g.jpg';
+    expect(anhThuNho(moi),
+        'https://res.cloudinary.com/dckyblfat/image/upload/v1/kpi-system/0f1e2d3c-aaaa-3bbb-8ccc-123456789abc_t.jpg');
+    expect(anhXemLon(moi), moi);
+    // PNG nhỏ được giữ PNG, bản thu nhỏ vẫn là JPEG
+    expect(anhThuNho('https://res.cloudinary.com/x/image/upload/v9/kpi-system/ab_g.png'),
+        'https://res.cloudinary.com/x/image/upload/v1/kpi-system/ab_t.jpg');
+  });
+
+  test('tên có "_g" ở giữa hay link đã chèn biến đổi → không nhầm là ảnh có bản thu nhỏ', () {
+    const giua = 'https://res.cloudinary.com/x/image/upload/v9/kpi-system/ab_gc.jpg';
+    expect(anhThuNho(giua), 'https://res.cloudinary.com/x/image/upload/c_fill,w_200,h_200,q_auto,f_jpg/v9/kpi-system/ab_gc.jpg');
+    const daBienDoi = 'https://res.cloudinary.com/x/image/upload/c_fill,w_200,h_200,q_auto,f_jpg/v9/kpi-system/ab_g.jpg';
+    expect(anhThuNho(daBienDoi), daBienDoi);
+  });
+
   test('không phải ảnh Cloudinary (S3, YouTube, rỗng) → giữ nguyên', () {
     const s3 = 'https://kpi-bucket.s3.ap-southeast-1.amazonaws.com/gop-y/a.png?X-Amz-Signature=abc';
     const yt = 'https://img.youtube.com/vi/abc/hqdefault.jpg';
