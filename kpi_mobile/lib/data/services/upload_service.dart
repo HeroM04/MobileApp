@@ -6,7 +6,7 @@ import '../../core/utils/thu_nho_anh.dart';
 class UploadService {
   Future<String?> uploadFile(File goc) async {
     try {
-      // Ảnh trên 2 MB (thường là ảnh chụp màn hình PNG) nén sang JPEG trên máy trước
+      // Ảnh trên 500 KB (ảnh thực chiến đóng dấu, ảnh chụp màn hình PNG) nén sang JPEG trên máy trước
       final file = await nenAnhTruocKhiGui(goc);
       final fileName = file.path.split('/').last;
       

@@ -27,7 +27,7 @@ void main() {
 
   bool laJpeg(List<int> b) => b.length > 2 && b[0] == 0xFF && b[1] == 0xD8;
 
-  test('ảnh chụp màn hình PNG trên 2 MB → JPEG nhẹ hơn, giữ cỡ', () async {
+  test('ảnh chụp màn hình PNG nặng → JPEG nhẹ hơn, giữ cỡ', () async {
     final goc = ghi('chup.png', img.encodePng(nhieu(1290, 2796)));
     expect(goc.lengthSync(), greaterThan(nguongNenAnhGui));
 
@@ -41,6 +41,16 @@ void main() {
     final anh = img.decodeJpg(b)!;
     expect(anh.width, 1290);
     expect(anh.height, 2796);
+  });
+
+  test('PNG hơn 500 KB (dưới 2 MB, như ảnh thực chiến đóng dấu) → cũng sang JPEG', () async {
+    final goc = ghi('thuc_chien.png', img.encodePng(nhieu(500, 400)));
+    expect(goc.lengthSync(), inInclusiveRange(nguongNenAnhGui + 1, 2 * 1024 * 1024));
+
+    final ra = await nenAnhTruocKhiGui(goc);
+
+    expect(laJpeg(ra.readAsBytesSync()), isTrue);
+    expect(ra.lengthSync(), lessThan(goc.lengthSync()));
   });
 
   test('ảnh nhẹ → gửi nguyên file, không nén lại', () async {

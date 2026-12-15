@@ -28,7 +28,12 @@ img.Image thuNhoAnh(img.Image anh, {int canhDai = canhDaiAnhChamCong}) {
 
 /// Ảnh gửi lên (bài đăng, thực chiến, đào tạo...) nặng hơn mức này thì nén lại
 /// trên máy trước khi gửi.
-const int nguongNenAnhGui = 2 * 1024 * 1024;
+///
+/// 15/12/2026: hạ từ 2 MB xuống 500 KB. Ảnh thực chiến đã đóng dấu là PNG
+/// 1200×1600 nặng 1,5–5 MB; ảnh dưới 2 MB trước đây gửi nguyên PNG, tải lâu và
+/// hay đứt trên 5G. Sang JPEG chất lượng 85 chỉ còn vài trăm KB. Ảnh chấm công
+/// (JPEG 960×1280, 130–250 KB) vẫn dưới ngưỡng, gửi nguyên.
+const int nguongNenAnhGui = 500 * 1024;
 
 /// Ngang tối đa của ảnh gửi lên — đúng cỡ Cloudinary vẫn cắt khi lưu.
 const int ngangToiDaAnhGui = 1920;
@@ -38,10 +43,11 @@ const int diemAnhToiDaAnhGui = 8000000;
 
 /// Nén ảnh nặng sang JPEG trước khi gửi lên máy chủ.
 ///
-/// Ảnh chụp màn hình là PNG, image_picker không nén được PNG (imageQuality chỉ
-/// áp cho JPEG), nên chụp màn hình bài đăng nhiều hình có thể nặng 11 MB:
-/// gửi lâu trên 4G, và 08/11/2026 máy chủ 512 MB bị tắt vì phải tự nén một ảnh
-/// như vậy. Nén ở điện thoại (dư bộ nhớ) thì ảnh gửi đi chỉ còn 1–3 MB.
+/// Ảnh chụp màn hình và ảnh thực chiến đã đóng dấu là PNG, image_picker không
+/// nén được PNG (imageQuality chỉ áp cho JPEG), nên chụp màn hình bài đăng nhiều
+/// hình có thể nặng 11 MB: gửi lâu trên 4G, và 08/11/2026 máy chủ 512 MB bị tắt
+/// vì phải tự nén một ảnh như vậy. Nén ở điện thoại (dư bộ nhớ) thì ảnh gửi đi
+/// chỉ còn vài trăm KB.
 ///
 /// Chạy ở isolate riêng để màn hình không bị đứng. Ảnh nhẹ, định dạng không
 /// đọc được (HEIC...) hoặc nén xong không nhẹ hơn thì trả lại file gốc —
