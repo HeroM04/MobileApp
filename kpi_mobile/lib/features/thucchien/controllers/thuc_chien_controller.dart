@@ -16,6 +16,7 @@ import '../../../data/services/thuc_chien_service.dart';
 import '../../../data/services/upload_service.dart';
 import '../../../core/widgets/thong_bao.dart';
 import '../../../core/utils/dong_bo.dart';
+import '../../../core/utils/ma_anh.dart';
 
 class ThucChienController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
@@ -23,8 +24,11 @@ class ThucChienController extends GetxController {
 
   var isLoading = false.obs;
   var isSyncing = false.obs;
-  /// Đã bấm Gửi, đang lấy vị trí — khóa nút để không gửi lặp.
-  var dangChuanBiGui = false.obs;
+  /// Đang gửi một báo cáo (lấy vị trí → tải ảnh → gửi). Nút Gửi quay vòng và
+  /// khóa suốt lúc này — bấm thêm lần nữa là ra báo cáo trùng, ảnh trùng.
+  var dangGui = false.obs;
+  /// Dòng chữ trên nút Gửi lúc đang gửi: đang làm bước nào, đang thử lại lần mấy.
+  var trangThaiGui = ''.obs;
   var offlineDrafts = <Map<String, String>>[].obs;
   /// Số báo cáo đang tải ảnh + gửi ngầm. Mạng yếu việc này mất cả phút; trước
   /// đây chỉ có thông báo "Đang ghi nhận" 2 giây rồi im lặng, nhân viên tưởng
@@ -248,8 +252,10 @@ class ThucChienController extends GetxController {
         if (permission == LocationPermission.denied) return;
       }
 
+      // Có giới hạn chờ: trong nhà kín GPS có thể dò mãi, nút Gửi quay không dừng
       Position position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high)
+        locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25))
       );
 
       currentLat = position.latitude;
@@ -258,7 +264,7 @@ class ThucChienController extends GetxController {
       // Reverse geocoding: tọa độ -> tên đường phố
       List<Placemark> placemarks = await placemarkFromCoordinates(
         position.latitude, position.longitude
-      );
+      ).timeout(const Duration(seconds: 10));
 
       if (placemarks.isNotEmpty) {
         final p = placemarks.first;
@@ -274,137 +280,118 @@ class ThucChienController extends GetxController {
     }
   }
 
-  // ── OPTIMISTIC UI ─────────────────────────────────────────────────────────
-  // Phản hồi người dùng NGAY LẬP TỨC (< 1s), sau đó xử lý API ngầm phía sau.
-  Future<void> submitMeetingOptimistic({
-    required String name,
-    required String phone,
-    required String project,
+  // ── GỬI BÁO CÁO ───────────────────────────────────────────────────────────
+  //
+  // 15/12/2026: trước đây bấm Gửi là form xóa ngay, ảnh và báo cáo gửi ngầm phía
+  // sau. Mạng nghẽn thì hết chờ sau vài chục giây, báo cáo vào nháp, nhân viên
+  // gửi lại — mỗi lần ra thêm một ảnh trên Cloudinary trong khi lần trước máy
+  // chủ thật ra đã nhận (ảnh mồ côi), có báo cáo tới nơi mà mất ảnh.
+  //
+  // Nay: nút Gửi quay vòng tới khi xong, không bấm lại được; chờ lâu (mỗi lần
+  // tải ảnh tới 2 phút) và tự thử lại tối đa 3 lần. Ảnh có mã cố định nên thử
+  // lại không sinh ảnh mới; máy chủ nhận ra báo cáo gửi lại nhờ trùng ảnh.
+  // Hết cách mới cất vào nháp để app tự gửi khi có mạng.
+
+  /// Gửi một báo cáo. [onXong] chạy khi báo cáo đã tới máy chủ hoặc đã cất vào
+  /// nháp (để xóa form); báo cáo bị từ chối vì nhập sai thì giữ nguyên form.
+  Future<void> guiBaoCao({
     required String content,
     required String imagePath,
-    required VoidCallback onSuccess,   // Callback reset form ngay khi ấn nút
+    required VoidCallback onXong,
     String battleType = 'MEETING',     // MEETING = gặp khách (+10đ), SUPPORT = hỗ trợ khách (+5đ)
   }) async {
-    // Lấy GPS mất vài giây; trước đây nút Gửi vẫn bấm được trong lúc đó nên
-    // người dùng tưởng chưa ăn, bấm thêm 3–4 lần thành 3–4 báo cáo giống hệt.
-    if (dangChuanBiGui.value) return;
-    dangChuanBiGui.value = true;
+    if (dangGui.value) return;
+    dangGui.value = true;
+    // Mã ảnh tính từ tệp ảnh vừa chụp — nháp giữ lại mã này để lần gửi sau
+    // nhận đúng ảnh cũ nếu lần này máy chủ đã nhận
+    final maAnh = maAnhCuaFile(File(imagePath));
+    String? url;
+    var viTri = '';
+    var lat = 0.0;
+    var lng = 0.0;
     try {
-      // Lấy GPS và địa chỉ TRƯỚC khi submit
+      trangThaiGui.value = 'ĐANG LẤY VỊ TRÍ...';
       await getCurrentLocationAndAddress();
-    } finally {
-      dangChuanBiGui.value = false;
-    }
+      viTri = currentAddress.value;
+      lat = currentLat;
+      lng = currentLng;
 
-    // BƯỚC 1: Phản hồi ngay cho người dùng (< 200ms)
-    onSuccess();
-    snack(
-      "Đang ghi nhận...",
-      "Báo cáo đang được xử lý và gửi lên hệ thống...",
-      backgroundColor: const Color(0xFF0F2C59),
-      colorText: Colors.white,
-      duration: const Duration(seconds: 2),
-      icon: const Icon(Icons.cloud_upload_outlined, color: Colors.white),
-      margin: const EdgeInsets.all(12),
-    );
+      trangThaiGui.value = 'ĐANG TẢI ẢNH LÊN...';
+      url = await UploadService().uploadFile(File(imagePath), maAnh: maAnh,
+          khiThuLai: (lan, tong) => trangThaiGui.value = 'MẠNG CHẬM, ĐANG THỬ LẠI ($lan/$tong)...');
+      if (url == null) throw 'Không thể upload ảnh';
 
-    // BƯỚC 2: Xử lý upload + gọi API ngầm (không block UI)
-    _processInBackground(
-        name: name,
-        phone: phone,
-        project: project,
-        content: content,
-        imagePath: imagePath,
-        battleType: battleType,
-      );
-  }
-
-  // Hàm xử lý ngầm - không await ở UI
-  void _processInBackground({
-    required String name,
-    required String phone,
-    required String project,
-    required String content,
-    required String imagePath,
-    String battleType = 'MEETING',
-  }) async {
-    // Không ping thử trước nữa. Trước đây có một lượt ping chờ tối đa 8 giây để
-    // quyết định còn mạng hay không; máy chủ Render vừa ngủ dậy mất tới cả phút
-    // nên lượt ping đó gần như luôn quá hạn, và báo cáo bị đẩy vào nháp kèm
-    // thông báo mất mạng dù máy vẫn đầy sóng. Nay gửi thẳng, hỏng thật thì mới
-    // rơi vào nhánh xử lý lỗi bên dưới.
-    soDangGuiNgam.value++;
-    // Vị trí lúc bấm gửi — chốt lại ngay, báo cáo sau có thể ghi đè currentLat
-    final viTri = currentAddress.value;
-    final lat = currentLat;
-    final lng = currentLng;
-    try {
-      // Upload ảnh
-      final uploadService = UploadService();
-      String? realImageUrl;
-      if (imagePath.isNotEmpty) {
-        realImageUrl = await uploadService.uploadFile(File(imagePath));
-        if (realImageUrl == null) throw "Không thể upload ảnh";
-      }
-
-      // Gọi API
-      final thucChienService = ThucChienService();
-      await thucChienService.submitBattle({
-        'customerName': name,
-        'customerPhone': phone,
-        'project': project,
+      trangThaiGui.value = 'ĐANG GỬI BÁO CÁO...';
+      await _guiCoThuLai({
+        'customerName': '',
+        'customerPhone': '',
+        'project': '',
         'battleType': battleType,
         'content': content,
-        'photoUrl': realImageUrl ?? "",
+        'photoUrl': url,
         'location': viTri.isNotEmpty ? viTri : 'Không xác định',
         'latitude': lat,
         'longitude': lng,
       });
 
+      onXong();
       kpiController.fetchKpiData();
+      DongBo.bao(DongBo.thucChien);
       hasConnection.value = true;
-
-      // Thông báo nhỏ xác nhận hoàn tất (không block màn hình)
       snack(
-        "☁️ Đồng bộ thành công",
-        "Báo cáo gặp khách hàng đã được lưu vào hệ thống!",
+        "Đã gửi báo cáo",
+        "Báo cáo đã tới hệ thống, chờ Admin duyệt.",
         backgroundColor: Colors.green.shade700,
         colorText: Colors.white,
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
       );
-
     } catch (e) {
       print('[ThucChien] Gửi báo cáo thất bại: $e');
       final failure = describeApiFailure(e);
-
       if (failure.kind == ApiFailureKind.network) hasConnection.value = false;
 
-      // Lỗi mạng hoặc lỗi máy chủ thì giữ nháp vì gửi lại có thể thành công.
-      // Lỗi do dữ liệu nhập sai thì gửi lại cũng hỏng như vậy nên không giữ,
-      // báo thẳng để nhân viên sửa rồi gửi lại.
+      // Lỗi mạng / máy chủ: cất nháp (kèm mã ảnh, đường dẫn ảnh nếu đã tải xong)
+      // để app tự gửi lại. Lỗi do nhập sai: gửi lại cũng hỏng — giữ form để sửa.
       if (failure.worthRetrying) {
         final ma = '${DateTime.now().microsecondsSinceEpoch}';
         offlineDrafts.add({
           'ma': ma, 'userId': '${_uid ?? ''}',
-          'name': name, 'phone': phone, 'battleType': battleType,
-          'project': project, 'content': content,
+          'name': '', 'phone': '', 'battleType': battleType,
+          'project': '', 'content': content,
           'image': await _giuAnh(imagePath, ma),
+          'maAnh': maAnh, 'anhUrl': url ?? '',
           'location': viTri, 'lat': '$lat', 'lng': '$lng',
         });
         await _luuNhap();
+        onXong();
       }
-
       snack(
-        failure.worthRetrying ? "${failure.title} — đã lưu nháp" : failure.title,
+        failure.worthRetrying ? "${failure.title} — đã lưu báo cáo" : failure.title,
         failure.worthRetrying
-            ? "${failure.message}\nBáo cáo đã được giữ lại và sẽ tự gửi lại."
+            ? "${failure.message}\nBáo cáo đã được giữ trên máy, app tự gửi lại khi có mạng. Không cần gửi lại."
             : failure.message,
         backgroundColor: failure.isUserFixable ? Colors.orange.shade800 : Colors.red.shade700,
         colorText: Colors.white,
-        duration: const Duration(seconds: 4),
+        duration: const Duration(seconds: 6),
       );
     } finally {
-      if (soDangGuiNgam.value > 0) soDangGuiNgam.value--;
+      dangGui.value = false;
+      trangThaiGui.value = '';
+    }
+  }
+
+  /// Gửi báo cáo, mạng kẹt thì thử lại (tối đa 3 lần). An toàn vì máy chủ nhận
+  /// ra báo cáo gửi lại nhờ trùng ảnh — lần trước đã tới thì trả lại bản cũ.
+  Future<void> _guiCoThuLai(Map<String, dynamic> duLieu) async {
+    for (int lan = 1;; lan++) {
+      try {
+        await ThucChienService().submitBattle(duLieu);
+        return;
+      } catch (e) {
+        if (lan >= UploadService.soLanThu || !UploadService.nenThuLai(e)) rethrow;
+        trangThaiGui.value = 'MẠNG CHẬM, ĐANG THỬ LẠI (${lan + 1}/${UploadService.soLanThu})...';
+        await Future<void>.delayed(Duration(seconds: lan * 3));
+      }
     }
   }
 
@@ -424,10 +411,15 @@ class ThucChienController extends GetxController {
 
         final duongDanAnh = draft['image'] ?? '';
         final conAnh = duongDanAnh.isNotEmpty && await File(duongDanAnh).exists();
-        String? realImageUrl;
-        if (conAnh) {
+        // Ảnh đã tải xong ở lần trước (chỉ phần gửi báo cáo hỏng) thì dùng luôn
+        final daTai = draft['anhUrl'] ?? '';
+        String? realImageUrl = daTai.isNotEmpty ? daTai : null;
+        if (realImageUrl == null && conAnh) {
           try {
-            realImageUrl = await UploadService().uploadFile(File(duongDanAnh));
+            // Cùng mã ảnh với lần gửi đầu: máy chủ đã nhận thì trả lại đúng ảnh đó
+            final maAnh = draft['maAnh'] ?? '';
+            realImageUrl = await UploadService().uploadFile(File(duongDanAnh),
+                maAnh: maAnh.isNotEmpty ? maAnh : null);
           } catch (e) {
             print('[ThucChien] Chưa tải được ảnh của bản nháp, giữ lại thử sau: $e');
           }
@@ -438,7 +430,7 @@ class ThucChienController extends GetxController {
         }
 
         var noiDung = draft['content'] ?? '';
-        if (!conAnh && duongDanAnh.isNotEmpty) {
+        if (realImageUrl == null && !conAnh && duongDanAnh.isNotEmpty) {
           noiDung = '$noiDung\n[App ghi: ảnh chụp đã bị mất trên máy trước khi gửi lại được]';
         }
         final viTri = draft['location'] ?? '';

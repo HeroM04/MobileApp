@@ -311,16 +311,15 @@ class _ThucChienViewState extends State<ThucChienView> {
       return;
     }
 
-    // Optimistic UI: gọi hàm mới — phản hồi ngay, API chạy ngầm
-    controller.submitMeetingOptimistic(
-      name: "",
-      phone: "",
-      project: "",
+    // Nút Gửi quay vòng tới khi báo cáo tới máy chủ (hoặc được cất nháp khi
+    // mạng hỏng hẳn); form chỉ xóa lúc đó — không còn cảnh form xóa ngay rồi
+    // báo cáo lặng lẽ hỏng phía sau.
+    controller.guiBaoCao(
       battleType: _loaiThucChien,
       content: _contentController.text,
       imagePath: _selectedImage!.path,
-      onSuccess: () {
-        // Reset form NGAY LẬP TỨC (<200ms), không chờ API
+      onXong: () {
+        if (!mounted) return;
         setState(() {
           _contentController.clear();
           _selectedImage = null;
@@ -715,9 +714,11 @@ class _ThucChienViewState extends State<ThucChienView> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Nút submit — khóa trong lúc lấy vị trí để không gửi lặp
+                  // Nút submit — quay vòng và khóa suốt lúc gửi (lấy vị trí, tải
+                  // ảnh, gửi báo cáo) để không ra báo cáo trùng, ảnh trùng
                   Obx(() {
-                    final dangGui = controller.dangChuanBiGui.value;
+                    final dangGui = controller.dangGui.value;
+                    final buoc = controller.trangThaiGui.value;
                     return ElevatedButton.icon(
                       onPressed: dangGui ? null : _submitMeeting,
                       icon: dangGui
@@ -726,7 +727,7 @@ class _ThucChienViewState extends State<ThucChienView> {
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                           : const Icon(Icons.check_circle_outline, color: Colors.white),
                       label: Text(
-                        dangGui ? "ĐANG GỬI..." : "GỬI BÁO CÁO GẶP MẶT",
+                        dangGui ? (buoc.isNotEmpty ? buoc : "ĐANG GỬI...") : "GỬI BÁO CÁO GẶP MẶT",
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -737,6 +738,16 @@ class _ThucChienViewState extends State<ThucChienView> {
                       ),
                     );
                   }),
+                  Obx(() => controller.dangGui.value
+                      ? const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Mạng yếu có thể mất 1–2 phút. Cứ để app chạy, đừng tắt app hay bấm gửi lại.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12, color: Colors.black54),
+                          ),
+                        )
+                      : const SizedBox.shrink()),
                 ],
               ),
             ),

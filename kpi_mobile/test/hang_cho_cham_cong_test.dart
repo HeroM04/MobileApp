@@ -28,9 +28,11 @@ DioException _maChu(int ma, String loi) {
 class _TaiAnhGia extends UploadService {
   int soLan = 0;
   Object? loi;
+  final maDaGui = <String?>[];
   @override
-  Future<String?> uploadFile(File goc) async {
+  Future<String?> uploadFile(File goc, {String? maAnh, void Function(int lan, int tong)? khiThuLai}) async {
     soLan++;
+    maDaGui.add(maAnh);
     if (loi != null) throw loi!;
     return 'https://anh/${goc.uri.pathSegments.last}';
   }
@@ -127,6 +129,8 @@ void main() {
     expect(than['maLuot'], l.maLuot);
     expect(than['lucBam'], DateTime(2026, 11, 18, 8, 44).toUtc().toIso8601String());
     expect(than['photoUrl'], startsWith('https://anh/'));
+    // Ảnh mang mã lượt: gửi lại lượt này máy chủ trả đúng ảnh cũ, không ra ảnh mồ côi
+    expect(taiAnh.maDaGui.single, l.maLuot);
   });
 
   test('mạng kẹt: giữ lần bấm trên máy (cả ảnh), không bắt chụp lại', () async {

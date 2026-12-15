@@ -274,7 +274,8 @@ class HangChoChamCong extends GetxService {
   Future<KetQuaGui> _gui(LuotChamCong l) async {
     try {
       if (l.photoUrl == null) {
-        final url = await _upload.uploadFile(File(l.anhPath));
+        // Mã ảnh = mã lượt: gửi lại lượt này bao nhiêu lần cũng chỉ một ảnh
+        final url = await _upload.uploadFile(File(l.anhPath), maAnh: l.maLuot);
         if (url == null) throw 'Không thể upload ảnh lên máy chủ';
         l.photoUrl = url;
         if (ds.any((x) => x.maLuot == l.maLuot)) await _luu();
