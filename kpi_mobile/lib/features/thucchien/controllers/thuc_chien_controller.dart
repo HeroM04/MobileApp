@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_error.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -38,8 +41,87 @@ class ThucChienController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    // Bắt đầu bộ giám sát kiểm tra mạng và đồng bộ tự động mỗi 15 giây
+    // Nạp lại báo cáo chưa gửi được từ lần mở app trước
+    _napNhap();
+    // Bắt đầu bộ giám sát kiểm tra mạng và đồng bộ tự động
     _startAutoSyncTimer();
+  }
+
+  // ── BẢN NHÁP: LƯU BỀN TRÊN MÁY ───────────────────────────────────────────
+  //
+  // 18/11/2026: 4 báo cáo gặp khách của một nhân sự tới máy chủ KHÔNG CÓ ẢNH và
+  // không có vị trí, bị từ chối "không có ảnh check in" — dù app bắt buộc chụp
+  // ảnh mới cho gửi. Lần gửi đầu kẹt mạng nên báo cáo vào nháp; lúc tự gửi lại,
+  // tải ảnh lại hỏng thì app vẫn gửi báo cáo nhưng BỎ ẢNH, và bản nháp không hề
+  // giữ vị trí. Ngoài ra nháp chỉ nằm trong bộ nhớ (tắt app là mất) và ảnh nằm
+  // ở thư mục tạm (máy dọn là mất).
+  //
+  // Nay: nháp lưu vào máy (SharedPreferences), ảnh chép sang thư mục riêng của
+  // app, nháp giữ cả vị trí lúc bấm gửi. Ảnh còn mà chưa tải lên được thì GIỮ
+  // NHÁP, thử lại sau — không bao giờ gửi báo cáo thiếu ảnh nữa. Chỉ khi ảnh đã
+  // mất hẳn trên máy mới gửi không ảnh, kèm dòng ghi chú để Admin biết là do app.
+
+  static const _khoaNhap = 'thuc_chien_nhap_v1';
+
+  int? get _uid {
+    final id = authController.currentUser['userId'];
+    return id is int ? id : (id is num ? id.toInt() : null);
+  }
+
+  /// Nháp của người đang đăng nhập (nháp đời cũ không ghi người thì coi là của mình).
+  bool _laNhapCuaToi(Map<String, String> d) {
+    final ai = d['userId'];
+    return ai == null || ai.isEmpty || ai == '${_uid ?? ''}';
+  }
+
+  Future<void> _napNhap() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final chu = p.getString(_khoaNhap);
+      if (chu == null) return;
+      final j = jsonDecode(chu);
+      if (j is List) {
+        offlineDrafts.assignAll(j.whereType<Map>().map(
+            (m) => m.map((k, v) => MapEntry('$k', v == null ? '' : '$v'))));
+      }
+    } catch (e) {
+      print('[ThucChien] Không đọc được bản nháp đã lưu: $e');
+    }
+  }
+
+  Future<void> _luuNhap() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_khoaNhap, jsonEncode(offlineDrafts.toList()));
+    } catch (e) {
+      print('[ThucChien] Không lưu được bản nháp: $e');
+    }
+  }
+
+  /// Chép ảnh sang thư mục riêng của app — ảnh chụp nằm ở thư mục tạm, hệ điều
+  /// hành có thể dọn trước khi gửi lại được. Chép hỏng thì giữ đường dẫn cũ.
+  Future<String> _giuAnh(String duongDan, String ma) async {
+    if (duongDan.isEmpty) return duongDan;
+    try {
+      final goc = File(duongDan);
+      if (!await goc.exists()) return duongDan;
+      final thuMuc = Directory('${(await getApplicationDocumentsDirectory()).path}/thuc_chien_cho');
+      await thuMuc.create(recursive: true);
+      final dich = '${thuMuc.path}/$ma.jpg';
+      await goc.copy(dich);
+      return dich;
+    } catch (e) {
+      print('[ThucChien] Không chép được ảnh nháp: $e');
+      return duongDan;
+    }
+  }
+
+  Future<void> _xoaAnhNhap(Map<String, String> d) async {
+    final anh = d['image'] ?? '';
+    if (!anh.contains('thuc_chien_cho')) return;
+    try {
+      await File(anh).delete();
+    } catch (_) {}
   }
 
   Future<List<Map<String, dynamic>>> fetchHistory(String date) async {
@@ -252,6 +334,10 @@ class ThucChienController extends GetxController {
     // thông báo mất mạng dù máy vẫn đầy sóng. Nay gửi thẳng, hỏng thật thì mới
     // rơi vào nhánh xử lý lỗi bên dưới.
     soDangGuiNgam.value++;
+    // Vị trí lúc bấm gửi — chốt lại ngay, báo cáo sau có thể ghi đè currentLat
+    final viTri = currentAddress.value;
+    final lat = currentLat;
+    final lng = currentLng;
     try {
       // Upload ảnh
       final uploadService = UploadService();
@@ -270,9 +356,9 @@ class ThucChienController extends GetxController {
         'battleType': battleType,
         'content': content,
         'photoUrl': realImageUrl ?? "",
-        'location': currentAddress.value.isNotEmpty ? currentAddress.value : 'Không xác định',
-        'latitude': currentLat,
-        'longitude': currentLng,
+        'location': viTri.isNotEmpty ? viTri : 'Không xác định',
+        'latitude': lat,
+        'longitude': lng,
       });
 
       kpiController.fetchKpiData();
@@ -297,10 +383,15 @@ class ThucChienController extends GetxController {
       // Lỗi do dữ liệu nhập sai thì gửi lại cũng hỏng như vậy nên không giữ,
       // báo thẳng để nhân viên sửa rồi gửi lại.
       if (failure.worthRetrying) {
+        final ma = '${DateTime.now().microsecondsSinceEpoch}';
         offlineDrafts.add({
+          'ma': ma, 'userId': '${_uid ?? ''}',
           'name': name, 'phone': phone, 'battleType': battleType,
-          'project': project, 'content': content, 'image': imagePath,
+          'project': project, 'content': content,
+          'image': await _giuAnh(imagePath, ma),
+          'location': viTri, 'lat': '$lat', 'lng': '$lng',
         });
+        await _luuNhap();
       }
 
       snack(
@@ -323,50 +414,70 @@ class ThucChienController extends GetxController {
     // Hai lượt đồng bộ chạy song song sẽ gửi cùng một bản nháp hai lần
     if (isSyncing.value) return;
     isSyncing.value = true;
-    final draftsToSync = List<Map<String, String>>.from(offlineDrafts);
     final daGui = <Map<String, String>>[];
+    final boLuon = <Map<String, String>>[];
     final thucChienService = ThucChienService();
 
-    for (var draft in draftsToSync) {
-      try {
-        // Tải ảnh kèm theo nếu tệp còn nằm trên máy. Ảnh chụp lưu ở thư mục tạm,
-        // máy dọn dẹp hoặc khởi động lại là mất; khi đó vẫn gửi báo cáo nhưng
-        // không kèm ảnh, còn hơn để bản nháp kẹt lại vĩnh viễn.
+    try {
+      for (final draft in List<Map<String, String>>.from(offlineDrafts)) {
+        if (!_laNhapCuaToi(draft)) continue;
+
+        final duongDanAnh = draft['image'] ?? '';
+        final conAnh = duongDanAnh.isNotEmpty && await File(duongDanAnh).exists();
         String? realImageUrl;
-        final duongDanAnh = draft['image'];
-        if (duongDanAnh != null && duongDanAnh.isNotEmpty && await File(duongDanAnh).exists()) {
+        if (conAnh) {
           try {
             realImageUrl = await UploadService().uploadFile(File(duongDanAnh));
           } catch (e) {
-            print('Không tải được ảnh của bản nháp, gửi báo cáo không kèm ảnh: $e');
+            print('[ThucChien] Chưa tải được ảnh của bản nháp, giữ lại thử sau: $e');
           }
+          // Ảnh còn trên máy mà chưa lên được: GIỮ NHÁP, không gửi báo cáo thiếu
+          // ảnh (trước đây gửi luôn không ảnh → Admin từ chối "không có ảnh").
+          // Mạng đang kém nên dừng cả lượt, các nháp sau chờ lần tới.
+          if (realImageUrl == null) break;
         }
 
-        await thucChienService.submitBattle({
-          'customerName': draft['name'],
-          'customerPhone': draft['phone'],
-          'project': draft['project'],
-          // Bản nháp cũ lưu trước khi có phân loại thì mặc định là gặp khách
-          'battleType': draft['battleType'] ?? 'MEETING',
-          'content': draft['content'],
-          'photoUrl': realImageUrl ?? "",
-        });
+        var noiDung = draft['content'] ?? '';
+        if (!conAnh && duongDanAnh.isNotEmpty) {
+          noiDung = '$noiDung\n[App ghi: ảnh chụp đã bị mất trên máy trước khi gửi lại được]';
+        }
+        final viTri = draft['location'] ?? '';
 
-        daGui.add(draft);
-      } catch (e) {
-        print("Lỗi đồng bộ bản nháp: $e");
-        // Giữ lại để thử gửi lần sau
+        try {
+          await thucChienService.submitBattle({
+            'customerName': draft['name'],
+            'customerPhone': draft['phone'],
+            'project': draft['project'],
+            // Bản nháp cũ lưu trước khi có phân loại thì mặc định là gặp khách
+            'battleType': draft['battleType'] ?? 'MEETING',
+            'content': noiDung,
+            'photoUrl': realImageUrl ?? "",
+            'location': viTri.isNotEmpty ? viTri : 'Không xác định',
+            'latitude': double.tryParse(draft['lat'] ?? '') ?? 0.0,
+            'longitude': double.tryParse(draft['lng'] ?? '') ?? 0.0,
+          });
+          daGui.add(draft);
+        } catch (e) {
+          final f = describeApiFailure(e);
+          if (f.worthRetrying) {
+            print("[ThucChien] Lỗi đồng bộ bản nháp, giữ lại: $e");
+            break; // mạng / máy chủ chưa ổn — chờ lượt sau
+          }
+          // Máy chủ từ chối hẳn (dữ liệu sai): giữ lại cũng hỏng mãi — bỏ và báo
+          boLuon.add(draft);
+          snack("Báo cáo chờ gửi không được nhận", f.message,
+              backgroundColor: Colors.red.shade700, colorText: Colors.white,
+              duration: const Duration(seconds: 6));
+        }
       }
-    }
-
-    // Chỉ xoá đúng những bản đã gửi được.
-    //
-    // Trước đây dùng removeRange(0, số_bản_thành_công) — xoá mấy bản ĐẦU danh
-    // sách chứ không phải mấy bản thật sự gửi được. Nếu bản thứ nhất hỏng còn
-    // bản thứ hai gửi xong thì nó xoá mất bản hỏng (mất báo cáo) và giữ lại bản
-    // đã gửi (lần sau gửi lại lần nữa, thành hai bản ghi trùng).
-    for (final d in daGui) {
-      offlineDrafts.remove(d);
+    } finally {
+      // Chỉ xoá đúng những bản đã gửi được (hoặc máy chủ từ chối hẳn).
+      for (final d in [...daGui, ...boLuon]) {
+        offlineDrafts.remove(d);
+        await _xoaAnhNhap(d);
+      }
+      if (daGui.isNotEmpty || boLuon.isNotEmpty) await _luuNhap();
+      isSyncing.value = false;
     }
 
     if (daGui.isNotEmpty) {
@@ -379,7 +490,6 @@ class ThucChienController extends GetxController {
         duration: const Duration(seconds: 4),
       );
     }
-    isSyncing.value = false;
   }
 
   /// Xoá toàn bộ bản nháp đang treo.
@@ -389,7 +499,11 @@ class ThucChienController extends GetxController {
   /// ngoại tuyến" hiện hoài dù mọi thứ khác vẫn bình thường.
   void xoaTatCaNhap() {
     final n = offlineDrafts.length;
+    for (final d in offlineDrafts) {
+      _xoaAnhNhap(d);
+    }
     offlineDrafts.clear();
+    _luuNhap();
     snack(
       "Đã xoá bản nháp",
       "Đã bỏ $n báo cáo đang chờ gửi.",
