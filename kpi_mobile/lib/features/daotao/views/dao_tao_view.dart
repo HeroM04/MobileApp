@@ -9,6 +9,7 @@ import 'training_archive_view.dart';
 import 'the_buoi_hoc.dart';
 import '../../../shared/widgets/history_date_list_view.dart';
 import '../../../shared/widgets/the_lich_su.dart';
+import '../../../shared/widgets/khieu_nai_bai.dart';
 import '../../../data/services/lich_su_thang.dart';
 import '../../../core/utils/dong_bo.dart';
 
@@ -358,6 +359,7 @@ class _DaoTaoViewState extends State<DaoTaoView> {
           lyDoTuChoi: lyDoTuChoiCua(item),
           onTap: () => xemChiTietLichSu(
             tieuDe: 'Báo cáo đào tạo 1-1',
+            khieuNai: BaiKhieuNai.cua(BaiKhieuNai.daoTao, item),
             lyDoTuChoi: lyDoTuChoiCua(item),
             submittedAt: item['submittedAt'],
             trangThai: status,

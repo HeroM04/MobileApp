@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/utils/anh_cloudinary.dart';
 import 'history_date_list_view.dart';
+import 'khieu_nai_bai.dart';
 
 const _navy = Color(0xFF0F2C59);
 
@@ -88,8 +89,10 @@ void xemChiTinhCong({
   required String tieuDe,
   List<MapEntry<String, String>> thongTin = const [],
   required Map<String, dynamic> item,
+  BaiKhieuNai? khieuNai,
 }) {
   final dong = thongTin.where((e) => e.value.trim().isNotEmpty).toList();
+  final kn = khieuNai?.voiMoTa(_moTaBai(tieuDe, dong));
   final lyDo = item['chiTinhCongLyDo']?.toString().trim() ?? '';
   Get.dialog(AlertDialog(
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -119,7 +122,7 @@ void xemChiTinhCong({
         ],
       ),
     ),
-    actions: [TextButton(onPressed: () => Get.back(), child: const Text('Đóng'))],
+    actions: [if (kn != null) nutKhieuNai(kn), TextButton(onPressed: () => Get.back(), child: const Text('Đóng'))],
   ));
 }
 
@@ -129,8 +132,10 @@ void xemYeuCauBiTuChoi({
   required String tieuDe,
   List<MapEntry<String, String>> thongTin = const [],
   String? lyDo,
+  BaiKhieuNai? khieuNai,
 }) {
   final dong = thongTin.where((e) => e.value.trim().isNotEmpty).toList();
+  final kn = khieuNai?.voiMoTa(_moTaBai(tieuDe, dong));
   Get.dialog(AlertDialog(
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     title: Text(tieuDe, style: const TextStyle(color: _navy, fontWeight: FontWeight.bold, fontSize: 17)),
@@ -152,9 +157,13 @@ void xemYeuCauBiTuChoi({
         ],
       ),
     ),
-    actions: [TextButton(onPressed: () => Get.back(), child: const Text('Đóng'))],
+    actions: [if (kn != null) nutKhieuNai(kn), TextButton(onPressed: () => Get.back(), child: const Text('Đóng'))],
   ));
 }
+
+/// "Chấm công vào bị từ chối · 13/11/2026 08:31" — dòng mô tả bài ở đầu form khiếu nại.
+String _moTaBai(String tieuDe, List<MapEntry<String, String>> dong) =>
+    dong.isEmpty ? tieuDe : '$tieuDe · ${dong.first.value.trim()}';
 
 /// Ô đỏ chứa lý do từ chối trong hộp chi tiết (ô cam cho "Chỉ tính công").
 class _HopLyDo extends StatelessWidget {
@@ -319,8 +328,10 @@ void xemChiTietLichSu({
   String? link,
   String? anh,
   String? lyDoTuChoi,
+  BaiKhieuNai? khieuNai,
 }) {
   final tt = trangThai.toUpperCase();
+  final kn = khieuNai?.voiMoTa('$tieuDe · nộp ${formatIsoDate(submittedAt?.toString())}');
   final yNghia = switch (tt) {
     'APPROVED' => 'Admin đã duyệt — điểm $nhomDiem đã được cộng (xem khoản điểm ở mục Thông báo).',
     'REJECTED' => 'Admin không duyệt nên không được cộng điểm. Sửa theo lý do bên dưới rồi gửi lại.',
@@ -389,6 +400,6 @@ void xemChiTietLichSu({
         ],
       ),
     ),
-    actions: [TextButton(onPressed: () => Get.back(), child: const Text('Đóng'))],
+    actions: [if (kn != null) nutKhieuNai(kn), TextButton(onPressed: () => Get.back(), child: const Text('Đóng'))],
   ));
 }

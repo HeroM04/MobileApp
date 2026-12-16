@@ -6,6 +6,7 @@ import 'the_luot_cho_gui.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../../shared/widgets/history_date_list_view.dart';
 import '../../../shared/widgets/the_lich_su.dart';
+import '../../../shared/widgets/khieu_nai_bai.dart';
 import 'leave_request_tab.dart';
 import '../../../core/utils/dong_bo.dart';
 
@@ -92,6 +93,7 @@ class CheckinView extends StatelessWidget {
                         MapEntry('Lý do bạn ghi', (item['note'] ?? '').toString()),
                       ],
                       lyDo: lyDoTuChoiCua(item),
+                      khieuNai: BaiKhieuNai.cua(BaiKhieuNai.chamCong, item),
                     )
                 // Admin "Chỉ tính công": bấm vào xem vì sao không được điểm đúng giờ
                 : chiTinhCongCua(item) != null
@@ -99,6 +101,7 @@ class CheckinView extends StatelessWidget {
                           tieuDe: 'Chấm công vào · chỉ tính công',
                           thongTin: [MapEntry('Lúc', dateStr)],
                           item: item,
+                          khieuNai: BaiKhieuNai.cua(BaiKhieuNai.chamCong, item),
                         )
                     : null,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

@@ -510,6 +510,7 @@ class _PhanHoiViewState extends State<PhanHoiView> {
                     Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F2C59))),
                     const SizedBox(height: 4),
                     Text(_formatDateTime(createdAtStr), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    if (fb['muc'] is Map) _dongBaiKhieuNai(Map<String, dynamic>.from(fb['muc'] as Map)),
                   ],
                 ),
               ),
@@ -587,6 +588,28 @@ class _PhanHoiViewState extends State<PhanHoiView> {
   }
 
 
+
+  /// Khiếu nại gửi từ hộp chi tiết một bài: bài đó là bài nào, giờ đang ở trạng
+  /// thái gì (Nhân sự duyệt lại thì thấy "Đã duyệt" ngay tại đây).
+  Widget _dongBaiKhieuNai(Map<String, dynamic> muc) {
+    final tt = (muc['trangThai'] ?? 'PENDING').toString();
+    final (chu, mau) = switch (tt) {
+      'APPROVED' => ('Đã duyệt', Colors.green.shade700),
+      'REJECTED' => ('Từ chối', Colors.red.shade700),
+      _ => ('Chờ duyệt', Colors.orange.shade800),
+    };
+    final gui = _formatDateTime(muc['guiLuc']?.toString());
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: 'Bài: ${muc['tenLoai'] ?? ''}${gui.isEmpty ? '' : ' · $gui'} · '),
+          TextSpan(text: chu, style: TextStyle(color: mau, fontWeight: FontWeight.bold)),
+        ]),
+        style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+      ),
+    );
+  }
 
   String _formatDateTime(String? dateTimeStr) {
     if (dateTimeStr == null) return '';

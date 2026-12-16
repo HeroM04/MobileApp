@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/chot_can_controller.dart';
 import '../../../shared/widgets/history_date_list_view.dart';
 import '../../../shared/widgets/the_lich_su.dart';
+import '../../../shared/widgets/khieu_nai_bai.dart';
 import '../../../data/services/lich_su_thang.dart';
 import '../../../core/widgets/thong_bao.dart';
 import '../../../core/utils/dong_bo.dart';
@@ -205,6 +206,7 @@ class _ChotCanViewState extends State<ChotCanView> with SingleTickerProviderStat
                         MapEntry('Gửi lúc', dateStr),
                       ],
                       lyDo: lyDoTuChoiCua(item),
+                      khieuNai: BaiKhieuNai.cua(BaiKhieuNai.chotCan, item),
                     )
                 : null,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

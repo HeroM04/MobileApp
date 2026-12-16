@@ -6,6 +6,7 @@ import '../../auth/controllers/auth_controller.dart';
 import '../controllers/bai_post_controller.dart';
 import '../../../shared/widgets/history_date_list_view.dart';
 import '../../../shared/widgets/the_lich_su.dart';
+import '../../../shared/widgets/khieu_nai_bai.dart';
 import '../../../data/services/lich_su_thang.dart';
 import '../../../core/widgets/thong_bao.dart';
 import '../../../core/utils/quyen_anh.dart';
@@ -191,6 +192,7 @@ class _BaiPostViewState extends State<BaiPostView> {
           lyDoTuChoi: lyDoTuChoiCua(item),
           onTap: () => xemChiTietLichSu(
             tieuDe: loai,
+            khieuNai: BaiKhieuNai.cua(BaiKhieuNai.baiDang, item),
             lyDoTuChoi: lyDoTuChoiCua(item),
             submittedAt: item['submittedAt'],
             trangThai: status,
