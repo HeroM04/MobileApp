@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../controllers/training_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../../core/widgets/thong_bao.dart';
+import '../../../shared/widgets/khieu_nai_bai.dart';
 
 /// Màn hình CHI TIẾT BUỔI ĐÀO TẠO ĐÃ KẾT THÚC
 /// Hiển thị thông tin tóm tắt và nút "Xem Video Bài Giảng" mở YouTube App / Browser.
@@ -312,6 +313,12 @@ class _TrainingArchiveDetailViewState extends State<TrainingArchiveDetailView> {
                   ),
                 ),
                 const SizedBox(height: 16),
+
+                // Không có tên điểm danh / không được điểm: khiếu nại gắn đúng buổi này
+                if (!isAdmin) ...[
+                  nutKhieuNaiBuoiDaoTao(buoiId: widget.room.id, tenBuoi: widget.room.title, luc: widget.room.dateTime),
+                  const SizedBox(height: 16),
+                ],
 
                 // ── Info Card ──────────────────────────────────────────
                 Container(

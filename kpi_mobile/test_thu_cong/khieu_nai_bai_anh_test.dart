@@ -74,4 +74,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/khieu_nai_2_form.png'));
   });
+
+  testWidgets('nút khiếu nại buổi đào tạo nhóm và form mở ra từ đó', (tester) async {
+    tester.view.physicalSize = const Size(390 * 2, 760 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(GetMaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: kieuChuApp(),
+      builder: (context, child) => gioiHanCoChu(context, child!),
+      home: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(children: [
+            const SizedBox(height: 60),
+            nutKhieuNaiBuoiDaoTao(buoiId: 55, tenBuoi: 'Kỹ năng chốt khách Le Parc', luc: DateTime(2026, 11, 6, 9, 0)),
+          ]),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+    await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/khieu_nai_3_nut_buoi_dao_tao.png'));
+
+    await tester.tap(find.textContaining('Khiếu nại buổi này'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/khieu_nai_4_form_buoi_dao_tao.png'));
+  });
 }

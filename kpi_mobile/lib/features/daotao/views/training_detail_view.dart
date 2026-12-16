@@ -7,6 +7,7 @@ import 'qr_scanner_view.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/thong_bao.dart';
 import '../../../data/services/training_service.dart';
+import '../../../shared/widgets/khieu_nai_bai.dart';
 
 class TrainingDetailView extends StatefulWidget {
   final TrainingRoom room;
@@ -904,6 +905,12 @@ class _TrainingDetailViewState extends State<TrainingDetailView> {
                   ],
                 ),
               ),
+            ],
+            // Buổi đã kết thúc mà không có tên điểm danh / không được điểm:
+            // khiếu nại gắn đúng buổi này, Nhân sự bấm "Ghi nhận đã dự" là xong
+            if (!isAdminOrManager && widget.room.daKetThuc) ...[
+              const SizedBox(height: 12),
+              nutKhieuNaiBuoiDaoTao(buoiId: widget.room.id, tenBuoi: widget.room.title, luc: widget.room.dateTime),
             ],
             const SizedBox(height: 24),
 

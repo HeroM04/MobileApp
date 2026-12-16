@@ -20,7 +20,11 @@ const _navy = Color(0xFF14365C);
 class BaiKhieuNai {
   static const thucChien = 'THUC_CHIEN';
   static const baiDang = 'BAI_DANG';
-  static const daoTao = 'DAO_TAO';
+  static const daoTao1Kem1 = 'DAO_TAO_1_1';
+
+  /// Buổi đào tạo nhóm (điểm danh QR). Ai cũng khiếu nại được — thường vì
+  /// không có tên trong danh sách điểm danh.
+  static const daoTaoNhom = 'DAO_TAO_NHOM';
   static const chotCan = 'CHOT_CAN';
   static const chamCong = 'CHAM_CONG';
 
@@ -50,6 +54,27 @@ Widget nutKhieuNai(BaiKhieuNai bai) => TextButton.icon(
       icon: const Icon(Icons.feedback_outlined, size: 18, color: _navy),
       label: const Text('Khiếu nại', style: TextStyle(color: _navy)),
     );
+
+/// Nút khiếu nại rộng hết màn, đặt trong màn chi tiết buổi đào tạo đã kết thúc.
+Widget nutKhieuNaiBuoiDaoTao({required int buoiId, required String tenBuoi, required DateTime luc}) {
+  String hai(int n) => n.toString().padLeft(2, '0');
+  final l = luc.toLocal();
+  final moTa = 'Buổi đào tạo: $tenBuoi · ${hai(l.day)}/${hai(l.month)}/${l.year} ${hai(l.hour)}:${hai(l.minute)}';
+  return SizedBox(
+    width: double.infinity,
+    child: OutlinedButton.icon(
+      onPressed: () => moKhieuNai(BaiKhieuNai(BaiKhieuNai.daoTaoNhom, buoiId, moTa)),
+      icon: const Icon(Icons.feedback_outlined, size: 18, color: _navy),
+      label: const Text('Chưa được điểm danh / tính điểm? Khiếu nại buổi này',
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: _navy, fontWeight: FontWeight.w600)),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        side: const BorderSide(color: Color(0xFFCBD5E1)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+  );
+}
 
 /// Mở form khiếu nại cho một bài: lời nhắn + ảnh bổ sung (ảnh Timemark, ảnh
 /// nhóm Zalo…). Gửi xong vào mục Góp ý → Lịch sử để xem Nhân sự trả lời.
@@ -245,10 +270,15 @@ class _FormKhieuNaiState extends State<_FormKhieuNai> {
                 minLines: 3,
                 maxLines: 6,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Ví dụ: hệ thống không lưu ảnh, em gửi lại ảnh tiếp khách đã đăng trên nhóm hoạt động',
+                decoration: InputDecoration(
+                  hintText: switch (bai.loai) {
+                    BaiKhieuNai.daoTaoNhom => 'Ví dụ: em có mặt buổi này nhưng quét mã không được, ảnh em ngồi học bên dưới',
+                    BaiKhieuNai.chamCong => 'Ví dụ: hôm đó em đi gặp khách ở dự án, ảnh check-in trên nhóm bên dưới',
+                    BaiKhieuNai.baiDang => 'Ví dụ: link bài đúng là link dưới đây, bài vẫn đang hiện công khai',
+                    _ => 'Ví dụ: hệ thống không lưu ảnh, em gửi lại ảnh tiếp khách đã đăng trên nhóm hoạt động',
+                  },
                   hintMaxLines: 3,
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),

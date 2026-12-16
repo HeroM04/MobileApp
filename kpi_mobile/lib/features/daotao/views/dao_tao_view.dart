@@ -359,7 +359,7 @@ class _DaoTaoViewState extends State<DaoTaoView> {
           lyDoTuChoi: lyDoTuChoiCua(item),
           onTap: () => xemChiTietLichSu(
             tieuDe: 'Báo cáo đào tạo 1-1',
-            khieuNai: BaiKhieuNai.cua(BaiKhieuNai.daoTao, item),
+            khieuNai: BaiKhieuNai.cua(BaiKhieuNai.daoTao1Kem1, item),
             lyDoTuChoi: lyDoTuChoiCua(item),
             submittedAt: item['submittedAt'],
             trangThai: status,
