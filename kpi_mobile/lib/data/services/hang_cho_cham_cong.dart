@@ -15,6 +15,7 @@ import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/home/controllers/kpi_controller.dart';
 import 'checkin_service.dart';
 import 'upload_service.dart';
+import '../../core/utils/bo_nho_phien.dart';
 
 /// Một lần bấm chấm công, giữ trên máy cho tới khi máy chủ nhận.
 class LuotChamCong {
@@ -167,7 +168,7 @@ class HangChoChamCong extends GetxService {
   static HangChoChamCong? get instance =>
       Get.isRegistered<HangChoChamCong>() ? Get.find<HangChoChamCong>() : null;
 
-  static const _khoa = 'hang_cho_cham_cong_v1';
+  static const _khoa = BoNhoPhien.hangChoChamCong;
 
   final CheckinService _service;
   final UploadService _upload;

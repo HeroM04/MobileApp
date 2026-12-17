@@ -11,6 +11,7 @@ import '../../shell/views/shell_view.dart';
 import '../views/login_view.dart';
 import '../../../core/utils/dong_bo.dart';
 import '../../../core/widgets/thong_bao.dart';
+import '../../../core/utils/bo_nho_phien.dart';
 
 class AuthController extends GetxController {
   var isLoggedIn = false.obs;
@@ -442,8 +443,8 @@ class AuthController extends GetxController {
     await KhoToken.xoa(KhoToken.accessToken);
     await KhoToken.xoa(KhoToken.refreshToken);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
+      // Giữ lượt chấm công / nháp Thực chiến chưa gửi được (xem BoNhoPhien)
+      await BoNhoPhien.don(await SharedPreferences.getInstance());
     } catch (_) {}
     currentUser.clear();
     isLoggedIn.value = false;
@@ -510,8 +511,9 @@ class AuthController extends GetxController {
     await KhoToken.xoa(KhoToken.accessToken);
     await KhoToken.xoa(KhoToken.refreshToken);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear(); // XÓA SẠCH toàn bộ cache thay vì xóa từng key
+      // Xóa sạch hồ sơ, bộ đệm của phiên — trừ lượt chấm công / nháp Thực
+      // chiến chưa gửi được (xem BoNhoPhien)
+      await BoNhoPhien.don(await SharedPreferences.getInstance());
     } catch (_) {}
 
     currentUser.clear();

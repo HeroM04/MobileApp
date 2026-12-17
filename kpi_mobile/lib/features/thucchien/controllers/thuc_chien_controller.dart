@@ -17,6 +17,7 @@ import '../../../data/services/upload_service.dart';
 import '../../../core/widgets/thong_bao.dart';
 import '../../../core/utils/dong_bo.dart';
 import '../../../core/utils/ma_anh.dart';
+import '../../../core/utils/bo_nho_phien.dart';
 
 class ThucChienController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
@@ -65,7 +66,7 @@ class ThucChienController extends GetxController {
   // NHÁP, thử lại sau — không bao giờ gửi báo cáo thiếu ảnh nữa. Chỉ khi ảnh đã
   // mất hẳn trên máy mới gửi không ảnh, kèm dòng ghi chú để Admin biết là do app.
 
-  static const _khoaNhap = 'thuc_chien_nhap_v1';
+  static const _khoaNhap = BoNhoPhien.nhapThucChien;
 
   int? get _uid {
     final id = authController.currentUser['userId'];
