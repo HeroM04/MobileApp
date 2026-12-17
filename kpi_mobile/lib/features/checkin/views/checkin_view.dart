@@ -103,7 +103,22 @@ class CheckinView extends StatelessWidget {
                           item: item,
                           khieuNai: BaiKhieuNai.cua(BaiKhieuNai.chamCong, item),
                         )
-                    : null,
+                    // Lượt bình thường: xem chi tiết, khiếu nại được như các mục khác
+                    : () => xemLuotChamCong(
+                          tieuDe: isCheckOut ? 'Chấm công ra' : 'Chấm công vào',
+                          thongTin: [
+                            MapEntry('Lúc', dateStr),
+                            MapEntry('Trạng thái', statusLabel(status)),
+                            MapEntry('Hình thức', switch (item['checkinType']) {
+                              'FIELD' => 'Ngoài văn phòng',
+                              'MANUAL' => 'Admin thêm tay',
+                              _ => 'Tại văn phòng',
+                            }),
+                            MapEntry('Địa điểm', (item['address'] ?? '').toString()),
+                            MapEntry('Ghi chú', (item['note'] ?? '').toString()),
+                          ],
+                          khieuNai: BaiKhieuNai.cua(BaiKhieuNai.chamCong, item),
+                        ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: CircleAvatar(
               backgroundColor: isCheckOut ? Colors.red.shade50 : Colors.green.shade50,

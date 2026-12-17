@@ -161,6 +161,47 @@ void xemYeuCauBiTuChoi({
   ));
 }
 
+/// Hộp xem một lượt chấm công không bị từ chối (đã duyệt, chờ duyệt): vài dòng
+/// thông tin và nút Khiếu nại — như các mục khác, bài nào cũng khiếu nại được.
+/// Hay gặp: app ghi giờ trễ hơn giờ tới nên bị tính muộn, hay chấm công ra mà
+/// lượt ra không lên (bấm vào lượt vào của ngày đó để khiếu nại).
+void xemLuotChamCong({
+  required String tieuDe,
+  List<MapEntry<String, String>> thongTin = const [],
+  BaiKhieuNai? khieuNai,
+}) {
+  final dong = thongTin.where((e) => e.value.trim().isNotEmpty).toList();
+  final kn = khieuNai?.voiMoTa(_moTaBai(tieuDe, dong));
+  Get.dialog(AlertDialog(
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    title: Text(tieuDe, style: const TextStyle(color: _navy, fontWeight: FontWeight.bold, fontSize: 17)),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final e in dong)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: '${e.key}: ', style: const TextStyle(color: Color(0xFF64748B))),
+                TextSpan(text: e.value, style: const TextStyle(fontWeight: FontWeight.w600)),
+              ]), style: const TextStyle(fontSize: 13, height: 1.35)),
+            ),
+          if (kn != null) ...[
+            const SizedBox(height: 8),
+            const Text(
+                'Giờ ghi nhận sai, bị tính muộn hay chấm công ra mà không thấy lượt ra? '
+                'Bấm Khiếu nại, ghi giờ đúng, kèm ảnh nếu có.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.35)),
+          ],
+        ],
+      ),
+    ),
+    actions: [if (kn != null) nutKhieuNai(kn), TextButton(onPressed: () => Get.back(), child: const Text('Đóng'))],
+  ));
+}
+
 /// "Chấm công vào bị từ chối · 13/11/2026 08:31" — dòng mô tả bài ở đầu form khiếu nại.
 String _moTaBai(String tieuDe, List<MapEntry<String, String>> dong) =>
     dong.isEmpty ? tieuDe : '$tieuDe · ${dong.first.value.trim()}';

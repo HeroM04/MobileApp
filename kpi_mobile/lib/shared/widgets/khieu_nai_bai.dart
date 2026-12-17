@@ -273,7 +273,7 @@ class _FormKhieuNaiState extends State<_FormKhieuNai> {
                 decoration: InputDecoration(
                   hintText: switch (bai.loai) {
                     BaiKhieuNai.daoTaoNhom => 'Ví dụ: em có mặt buổi này nhưng quét mã không được, ảnh em ngồi học bên dưới',
-                    BaiKhieuNai.chamCong => 'Ví dụ: hôm đó em đi gặp khách ở dự án, ảnh check-in trên nhóm bên dưới',
+                    BaiKhieuNai.chamCong => 'Ví dụ: em tới lúc 08:44 nhưng app ghi 08:46; hay em chấm công ra lúc 18:05 mà không thấy lượt ra; ảnh bên dưới',
                     BaiKhieuNai.baiDang => 'Ví dụ: link bài đúng là link dưới đây, bài vẫn đang hiện công khai',
                     _ => 'Ví dụ: hệ thống không lưu ảnh, em gửi lại ảnh tiếp khách đã đăng trên nhóm hoạt động',
                   },

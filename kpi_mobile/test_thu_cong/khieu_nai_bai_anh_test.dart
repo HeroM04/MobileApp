@@ -104,4 +104,45 @@ void main() {
     }
     await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/khieu_nai_4_form_buoi_dao_tao.png'));
   });
+
+  testWidgets('khiếu nại lượt chấm công đã duyệt (không bị từ chối)', (tester) async {
+    tester.view.physicalSize = const Size(390 * 2, 760 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(GetMaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: kieuChuApp(),
+      builder: (context, child) => gioiHanCoChu(context, child!),
+      home: Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => xemLuotChamCong(
+              tieuDe: 'Chấm công vào',
+              thongTin: const [
+                MapEntry('Lúc', '16/12/2026 11:10'),
+                MapEntry('Trạng thái', 'Đã duyệt'),
+                MapEntry('Hình thức', 'Tại văn phòng'),
+                MapEntry('Địa điểm', '55 Tố Hữu, P. Đại Mỗ, Thành Phố Hà Nội'),
+                MapEntry('Ghi chú', ''),
+              ],
+              khieuNai: const BaiKhieuNai(BaiKhieuNai.chamCong, 7466),
+            ),
+            child: const Text('mở'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('mở'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/khieu_nai_5_cham_cong.png'));
+
+    await tester.tap(find.text('Khiếu nại'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('anh/khieu_nai_6_form_cham_cong.png'));
+  });
 }
