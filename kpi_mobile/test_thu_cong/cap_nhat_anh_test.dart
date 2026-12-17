@@ -65,12 +65,12 @@ void main() {
   // Máy chủ đã chặn bản cũ (426) — lời nhắn đúng như PhienBanAppFilter gửi
   final biChan = {
     'cap_nhat_4_bi_chan_android': (const ThongTinBatBuoc(
-        'Ứng dụng trên máy bạn đã cũ nên tạm dừng. Bấm Cập nhật để tải bản mới, '
-        'cài xong mở lại app là dùng bình thường, vẫn giữ nguyên đăng nhập.',
+        'Bạn cần cập nhật bản mới để tiếp tục dùng app. Bấm Cập nhật để tải bản mới, '
+        'cài xong mở lại app.',
         'https://github.com/HeroM04/kpi-trilong-app/releases/latest'), false),
     'cap_nhat_5_bi_chan_iphone': (const ThongTinBatBuoc(
-        'Ứng dụng trên máy bạn đã cũ nên tạm dừng. Mở app TestFlight, chọn Trí Long Land, '
-        'bấm Cập nhật, xong mở lại app là dùng bình thường.',
+        'Bạn cần cập nhật bản mới để tiếp tục dùng app. Bấm Mở TestFlight, chọn Trí Long Land, '
+        'bấm Cập nhật, xong mở lại app.',
         'itms-beta://'), true),
   };
   for (final e in biChan.entries) {
