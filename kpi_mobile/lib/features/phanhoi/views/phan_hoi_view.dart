@@ -177,6 +177,30 @@ class _PhanHoiViewState extends State<PhanHoiView> {
   }
 
   /// Xem ảnh đính kèm cỡ lớn, phóng to bằng hai ngón.
+  /// Ảnh nhỏ bấm để xem lớn — ảnh nhân sự gửi và ảnh Admin trả lời dùng chung.
+  Widget _luoiAnh(List<String> ds) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final url in ds)
+          GestureDetector(
+            onTap: () => _xemAnh(url),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                anhThuNho(url), width: 64, height: 64, fit: BoxFit.cover,
+                errorBuilder: (c, e, s) => Container(
+                  width: 64, height: 64, color: const Color(0xFFF1F5F9),
+                  child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   void _xemAnh(String url) {
     showDialog(
       context: context,
@@ -432,7 +456,11 @@ class _PhanHoiViewState extends State<PhanHoiView> {
         final createdAtStr = fb['createdAt'];
         final rating = fb['rating'] ?? 5;
         final String? adminReply = fb['adminReply'];
-        final bool hasReply = adminReply != null && adminReply.toString().trim().isNotEmpty;
+        // Ảnh Admin gửi kèm lời trả lời (ảnh bảng điểm, màn hình…)
+        final List<String> anhTraLoi = (fb['replyImageUrls'] is List)
+            ? (fb['replyImageUrls'] as List).map((e) => e.toString()).toList()
+            : const [];
+        final bool hasReply = (adminReply != null && adminReply.toString().trim().isNotEmpty) || anhTraLoi.isNotEmpty;
         
         final isResolved = status == 'RESOLVED' || hasReply;
         final statusText = isResolved ? "Đã xử lý" : "Chờ xử lý";
@@ -530,26 +558,7 @@ class _PhanHoiViewState extends State<PhanHoiView> {
               if (anh.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(left: 16, right: 16, top: 10),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final url in anh)
-                        GestureDetector(
-                          onTap: () => _xemAnh(url),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              anhThuNho(url), width: 64, height: 64, fit: BoxFit.cover,
-                              errorBuilder: (c, e, s) => Container(
-                                width: 64, height: 64, color: const Color(0xFFF1F5F9),
-                                child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                  child: _luoiAnh(anh),
                 ),
               if (hasReply) ...[
                 Padding(
@@ -574,7 +583,11 @@ class _PhanHoiViewState extends State<PhanHoiView> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text(fb['adminReply'], style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B), height: 1.4)),
+                        Text(adminReply ?? '', style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B), height: 1.4)),
+                        if (anhTraLoi.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          _luoiAnh(anhTraLoi),
+                        ],
                       ],
                     ),
                   ),
