@@ -29,10 +29,18 @@ const String bienDoiXemLon = 'c_limit,w_1280,q_auto,f_jpg';
 final RegExp _coThuNhoRieng = RegExp(
     r'^(https://res\.cloudinary\.com/[^/]+/image/upload/)(?![a-z]{1,3}_[^/]*/)(?:v\d+/)?([^?#]+)_g\.[A-Za-z0-9]+$');
 
+/// 18/12/2026: ảnh mới lưu trên Cloudflare R2 (máy chủ KhoAnhR2), link dạng
+/// `https://<tên miền R2>/kpi-system/<tên>_g.<đuôi>`, bản thu nhỏ `<tên>_t.jpg` cạnh bên.
+/// R2 không biến đổi ảnh được: xem lớn thì lấy thẳng ảnh gốc (đã nén ≤ 1920 px).
+final RegExp _r2CoThuNho =
+    RegExp(r'^(https://(?!res\.cloudinary\.com/)[^/?#]+/kpi-system/[^?#/]+)_g\.[A-Za-z0-9]+$');
+
 String anhThuNho(String url) {
   final m = _coThuNhoRieng.firstMatch(url);
   // Không biết số phiên bản của bản thu nhỏ: Cloudinary nhận "v1" cho mọi ảnh
   if (m != null) return '${m[1]}v1/${m[2]}_t.jpg';
+  final r2 = _r2CoThuNho.firstMatch(url);
+  if (r2 != null) return '${r2[1]}_t.jpg';
   return _chenBienDoi(url, bienDoiThuNho);
 }
 
